@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Translating…</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Arial, sans-serif; background: #f5f5f4; margin: 0; padding: 40px 20px; }
+  .card { max-width: 520px; margin: 0 auto; background: white; border-radius: 12px; padding: 32px; box-shadow: 0 2px 12px rgba(0,0,0,0.08); text-align: center; }
+  h1 { font-size: 20px; color: #1a1a1a; }
+  .bar-bg { background: #eee; border-radius: 8px; height: 14px; overflow: hidden; margin: 20px 0; }
+  .bar { background: #c15f3c; height: 100%; width: 0%; transition: width 0.4s; }
+  .status-text { color: #555; font-size: 14px; }
+  .error { color: #b00020; }
+  a.download-btn { display: inline-block; margin-top: 20px; padding: 12px 24px; background: #2e7d32; color: white; text-decoration: none; border-radius: 8px; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Translating "{{ filename }}"</h1>
+    <p class="status-text" id="status-text">Starting…</p>
+    <div class="bar-bg"><div class="bar" id="bar"></div></div>
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const jobId = "{{ job_id }}";
+    function poll() {
+      fetch(`/api/status/${jobId}`).then(r => r.json()).then(data => {
+        if (data.status === "processing") {
+          const pct = data.total > 0 ? Math.round((data.current / data.total) * 100) : 0;
+          document.getElementById("bar").style.width = pct + "%";
+          document.getElementById("status-text").innerText =
+            data.total > 0 ? `Translating chunk ${data.current} of ${data.total}…` : "Reading PDF…";
+          setTimeout(poll, 1500);
+        } else if (data.status === "done") {
+          document.getElementById("bar").style.width = "100%";
+          document.getElementById("status-text").innerText = "Done!";
+          document.getElementById("result").innerHTML =
+            `<a class="download-btn" href="/download/${jobId}">Download Vietnamese PDF</a>`;
+        } else if (data.status === "error") {
+          document.getElementById("status-text").innerHTML =
+            `<span class="error">Error: ${data.error}</span>`;
+        }
+      });
+    }
+    poll();
+  </script>
+</body>
+</html>
